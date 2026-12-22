@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Smart Solar Panel</title>
+<meta name="description" content="A solar panel that follows the sun with one servo and no light sensors. Drag through a day and watch it turn."><meta property="og:title" content="Smart Solar Panel"><meta property="og:description" content="One servo, one Arduino, no light sensors. Drag through a day and watch it follow the sun.">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head><body>
+<section id="scene" aria-label="Simulator">
+  <svg id="view" role="img" aria-label="A solar panel on a servo, turning to face the sun"></svg>
+  <header><h1>Smart Solar Panel</h1><p>It follows the sun with one servo and no light sensors. The Arduino works out where the sun is from the date and time.</p></header>
+  <div id="now" aria-live="off"><b id="clock"></b><span id="where"></span><span id="servo"></span><span id="watts"></span></div>
+  <div id="controls"><button type="button" id="play">Play the day</button><label id="timebox"><span class="hide">Time of day</span><input type="range" id="time" min="0" max="1439" step="1"></label>
+    <select id="mode" aria-label="What the panel does"><option value="sun">Follow the sun</option><option value="clock">First version, 6 to 6</option><option value="demo">Demo sweep</option></select></div>
+</section>
+<main>
+  <section id="setup"><label>Place <select id="place"></select></label><label>Date <input type="date" id="date" min="2000-01-01" max="2099-12-31"></label><button type="button" id="here">Use my location</button><p id="sunny" role="status"></p></section>
+  <section id="gain"><div><h2 id="headline"></h2><p id="verdict"></p></div><div><h3 id="barsname">Energy on this day, from a 1 kW panel</h3><div id="bars"></div></div>
+    <figure><figcaption>Power through the day, for a panel rated 1 kW</figcaption><svg id="chart" role="img"></svg><ul id="key"></ul></figure><p class="small">This assumes a cloudless sky and doesn't count the power the servo uses. Real panels make less.</p></section>
+  <section id="build"><div><h2>Build it</h2><p>You need an Arduino Uno, a servo and a DS3231 clock module. The demo sweep doesn't need the clock.</p>
+      <svg id="wiring" viewBox="0 0 640 330" role="img" aria-label="Wiring: servo signal to pin 9, clock SDA to A4, clock SCL to A5. Both take 5V and ground."></svg>
+      <p>A large servo needs its own 5V supply. Join its ground to the Arduino's.</p><h3>What the Arduino prints</h3><pre id="serial" tabindex="0" aria-label="Serial monitor"></pre></div>
+    <div><h3>1. Save the settings for this place</h3><p>Paste these into <code>include/settings.h</code>.</p><pre id="settings" tabindex="0"></pre><button type="button" id="copy">Copy settings</button>
+      <h3>2. Upload it</h3><pre tabindex="0">pio run -e demo -t upload   # sweep through seven angles
+pio run -e real -t upload   # follow the sun</pre></div></section>
+</main>
+<footer>Made by Anas Arfeen. <a href="https://github.com/Anasarfeen123/Smart-Solar-Panel">Get the code</a>.</footer>
+</body></html>

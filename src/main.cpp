@@ -1,99 +1,94 @@
-//=======================Real Field=================================
-// #include <Wire.h>
-// #include <RTClib.h>
-// #include <Servo.h>
-
-// RTC_DS3231 rtc;
-// Servo servoMotor;
-
-// const int servoPin = 9;   // plug servo signal pin here
-// const int sunriseHour = 6;
-// const int sunsetHour = 18;
-
-// void moveToAngle(int angle) {
-//   // servo only accepts 0–180
-//   angle = constrain(angle, 0, 180);
-//   servoMotor.write(angle);
-//   delay(500); // tiny delay to allow physical movement
-// }
-
-// void setup() {
-//   Serial.begin(9600);
-//   Wire.begin();
-
-//   if (!rtc.begin()) {
-//     Serial.println("Couldn't find RTC");
-//     while (1);
-//   }
-
-//   // rtc.adjust(DateTime(F(__DATE__), F(__TIME__))); // run once then comment out
-
-//   servoMotor.attach(servoPin);
-
-//   Serial.println("Servo-Based Solar Tracker Initialized!");
-// }
-
-// void loop() {
-//   DateTime now = rtc.now();
-//   int currentHour = now.hour();
-//   int currentMinute = now.minute();
-
-//   if (currentHour >= sunriseHour && currentHour <= sunsetHour) {
-//     float totalMinutes = (currentHour - sunriseHour) * 60 + currentMinute;
-//     float angle = map(totalMinutes, 0, (sunsetHour - sunriseHour) * 60, 0, 180);
-
-//     moveToAngle(angle);
-
-//     Serial.print("Time: ");
-//     Serial.print(currentHour);
-//     Serial.print(":");
-//     Serial.print(currentMinute);
-//     Serial.print(" → Angle: ");
-//     Serial.println(angle);
-//   } 
-//   else {
-//     moveToAngle(0);
-//     Serial.println("Nighttime: Reset to 0°");
-//   }
-
-//   delay(600000); // 10 minutes
-// }
-//==========================DEMO====================================
 #include <Arduino.h>
 #include <Servo.h>
+#include "settings.h"
+#include "sun.h"
 
 Servo servoMotor;
-const int servoPin = 9;
+int angleNow = 90;
 
-// conceptual angles
+// One degree at a time, so the panel doesn't jerk
+void moveToAngle(int angle) {
+  while (angleNow != angle) {
+    angleNow += angle > angleNow ? 1 : -1;
+    servoMotor.write(angleNow);
+    delay(20);
+  }
+}
+
+#ifdef DEMO
+//========================== DEMO: sweeps through seven angles ==========================
+
 int rawAngles[] = { -40, -20, 0, 20, 40, 60, 80 };
 const int totalAngles = 7;
 
-// map function (center at 90°)
-int mapToServo(int rawAngle) {
-  int servoAngle = 90 + rawAngle;
-  return constrain(servoAngle, 0, 180);
-}
-
 void setup() {
   Serial.begin(9600);
-  servoMotor.attach(servoPin);
-  Serial.println("FAST DEMO: Solar Tracker (Mapped Angles)");
+  servoMotor.write(angleNow);
+  servoMotor.attach(SERVO_PIN);
+  Serial.println(F("FAST DEMO: Solar Tracker (Mapped Angles)"));
 }
 
 void loop() {
   for (int i = 0; i < totalAngles; i++) {
-    int servoAngle = mapToServo(rawAngles[i]);
-
-    servoMotor.write(servoAngle);
-
-    Serial.print("Raw → ");
+    int servoAngle = servoFor(rawAngles[i]);
+    moveToAngle(servoAngle);
+    Serial.print(F("Raw: "));
     Serial.print(rawAngles[i]);
-    Serial.print("°,  Servo Output → ");
+    Serial.print(F(", servo: "));
     Serial.println(servoAngle);
-
     delay(800);
   }
-
   delay(500);
 }
+
+#else
+//========================== REAL USE: follows the sun by the clock ==========================
+
+#include <Wire.h>
+#include <RTClib.h>
+
+RTC_DS3231 rtc;
+
+void printTwo(int n) {
+  if (n < 10) Serial.print('0');
+  Serial.print(n);
+}
+
+void setup() {
+  Serial.begin(9600);
+  servoMotor.write(angleNow);
+  servoMotor.attach(SERVO_PIN);
+
+  while (!rtc.begin()) {
+    Serial.println(F("Can't find the clock module. Check SDA is on A4 and SCL is on A5."));
+    delay(5000);
+  }
+  if (rtc.lostPower()) {
+    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+    Serial.println(F("The clock had stopped, so it's now set to when this code was built."));
+    Serial.println(F("If that wasn't just now, upload again with the clock's battery out."));
+  }
+  Serial.println(F("Solar tracker ready"));
+}
+
+void loop() {
+  DateTime now = rtc.now();
+  long day = daysSince2000(now.year(), now.month(), now.day());
+  Sun sun = findSun(day, now.hour() * 60 + now.minute(), LATITUDE, LONGITUDE, UTC_OFFSET);
+  int angle = servoAt(sun);
+  moveToAngle(angle);
+
+  printTwo(now.hour());
+  Serial.print(':');
+  printTwo(now.minute());
+  if (sun.height > 0) {
+    Serial.print(F(" sun "));
+    Serial.print(sun.height, 0);
+    Serial.print(F(" up, servo "));
+    Serial.println(angle);
+  } else {
+    Serial.println(F(" night, servo 0"));
+  }
+  delay(MINUTES_BETWEEN_MOVES * 60000UL);
+}
+#endif
