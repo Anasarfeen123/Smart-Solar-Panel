@@ -1,10 +1,16 @@
+<div align="center">
+
 # Smart Solar Panel
 
 A solar panel that turns to follow the sun, with one servo and an Arduino Uno. It has no light sensors: it works out where the sun is from the date and time.
 
-**Try the simulator: https://anasarfeen123.github.io/Smart-Solar-Panel/**
+[![Try the simulator](https://img.shields.io/badge/Try%20the%20simulator-a84b00?style=for-the-badge)](https://anasarfeen123.github.io/Smart-Solar-Panel/)
+
+[![Tests](https://github.com/Anasarfeen123/Smart-Solar-Panel/actions/workflows/arduino.yml/badge.svg)](https://github.com/Anasarfeen123/Smart-Solar-Panel/actions/workflows/arduino.yml) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-59636e)](LICENSE)
 
 ![The simulator at 9 in the morning, with the panel tilted east to face the sun](docs/screenshot.png)
+
+</div>
 
 Drag through a day to watch the panel turn, see what the Arduino prints, and compare the energy with a fixed panel. It can also write the settings file for your place.
 
